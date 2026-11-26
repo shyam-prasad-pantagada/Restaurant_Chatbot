@@ -1,13 +1,21 @@
 import os
+import logging
+from pathlib import Path
+from typing import List, Literal
+
 from dotenv import load_dotenv
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_chroma import Chroma
 from langchain.chat_models import init_chat_model
 from langchain_core.documents import Document
 from langchain.tools import tool
 from langchain.agents import create_agent
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
 load_dotenv()
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
@@ -53,7 +61,7 @@ briefing_docs = load_pdf("restaurant_briefing.pdf")
 menu_pages = load_pdf("restaurant_menu.pdf")
 
 menu_text = "\n".join([page.page_content for page in menu_pages])
-translation_prompt =  "Translate this restaurant menu from Portuguese to English. Keep original names in parentheses and keep all prices as-is"
+translation_prompt = "Translate this restaurant menu from Portuguese to English. Keep original names in parentheses and keep all prices as-is"
 
 translated_response = model.invoke([{"role": "system", "content": translation_prompt}, {"role": "user", "content": menu_text}])
 translated_menu_doc = Document(
@@ -65,8 +73,9 @@ all_docs = briefing_docs + [translated_menu_doc]
 text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)
 all_splits = text_splitter.split_documents(all_docs)
 
-embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-mpnet-base-v2"
+embeddings = GoogleGenerativeAIEmbeddings(
+    model="models/gemini-embedding-001",
+    google_api_key=GOOGLE_API_KEY,
 )
 
 vector_store = Chroma(
@@ -99,22 +108,10 @@ agent = create_agent(
     system_prompt=system_prompt,
 )
 
-query = "What are your opening hours and do you have any vegan options?"
-response = agent.invoke({"messages": [{"role": "user", "content": query}]})
-print(_extract_text(response["messages"][-1].content))
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  WEB LAYER (FastAPI): wrapper only, everything above is the RAG backend
 # ═══════════════════════════════════════════════════════════════════════════
-
-import logging
-from pathlib import Path
-from typing import List, Literal
-
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
 
 logger = logging.getLogger("restaurant-chatbot")
 
