@@ -1,0 +1,19 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated vector DB (rebuilt on every start)
+restaurant_chroma_db/
+
+# Hugging Face cache
+.cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
