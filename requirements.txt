@@ -1,19 +1,13 @@
-# CPU-only PyTorch wheels: much smaller/faster to install on Render than the default CUDA build
---extra-index-url https://download.pytorch.org/whl/cpu
-torch
-
 # Web server
 fastapi>=0.115
 uvicorn>=0.30
 
-# RAG / agent stack (langchain-community is sunset and no longer used)
+# RAG / agent stack
 langchain>=1.0,<2
 langchain-text-splitters>=1.0
-langchain-huggingface>=1.0
 langchain-chroma>=1.0
 langchain-google-genai>=4.4
 chromadb>=1.0
-sentence-transformers>=3.0
 pypdf>=5.0
 
 # Config
